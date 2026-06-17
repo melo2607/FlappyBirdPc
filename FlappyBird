@@ -1,0 +1,180 @@
+import pygame
+import random
+
+pygame.init()
+
+LARGURA = 500
+ALTURA = 700
+
+TELA = pygame.display.set_mode((LARGURA, ALTURA))
+pygame.display.set_caption("Flappy Bird")
+
+BRANCO = (255, 255, 255)
+VERDE = (0, 200, 0)
+AZUL = (135, 206, 235)
+AMARELO = (255, 255, 0)
+MARROM = (222, 184, 135)
+
+clock = pygame.time.Clock()
+fonte = pygame.font.SysFont(None, 40)
+
+pipe_width = 70
+pipe_gap = 180
+pipe_speed = 4
+
+gravidade = 0.5
+pulo = -8
+
+
+def criar_cano():
+    altura = random.randint(100, 450)
+    return {
+        "x": LARGURA,
+        "top": altura,
+        "bottom": altura + pipe_gap,
+        "passed": False
+    }
+
+
+def reiniciar_jogo():
+    return {
+        "bird_x": 100,
+        "bird_y": 300,
+        "bird_vel": 0,
+        "pipes": [criar_cano()],
+        "score": 0
+    }
+
+
+executando = True
+
+while executando:
+
+    # Reinicia variáveis do jogo
+    jogo = reiniciar_jogo()
+
+    bird_x = jogo["bird_x"]
+    bird_y = jogo["bird_y"]
+    bird_vel = jogo["bird_vel"]
+    pipes = jogo["pipes"]
+    score = jogo["score"]
+
+    rodando = True
+
+    # LOOP DO JOGO
+    while rodando:
+        clock.tick(60)
+
+        for evento in pygame.event.get():
+            if evento.type == pygame.QUIT:
+                executando = False
+                rodando = False
+
+            if evento.type == pygame.KEYDOWN:
+                if evento.key == pygame.K_SPACE:
+                    bird_vel = pulo
+
+        if not executando:
+            break
+
+        bird_vel += gravidade
+        bird_y += bird_vel
+
+        if pipes[-1]["x"] < 250:
+            pipes.append(criar_cano())
+
+        for pipe in pipes:
+            pipe["x"] -= pipe_speed
+
+            if not pipe["passed"] and pipe["x"] + pipe_width < bird_x:
+                pipe["passed"] = True
+                score += 1
+
+        if len(pipes) > 0 and pipes[0]["x"] < -pipe_width:
+            pipes.pop(0)
+
+        bird_rect = pygame.Rect(bird_x, bird_y, 40, 40)
+
+        for pipe in pipes:
+            top_rect = pygame.Rect(pipe["x"], 0, pipe_width, pipe["top"])
+            bottom_rect = pygame.Rect(
+                pipe["x"],
+                pipe["bottom"],
+                pipe_width,
+                ALTURA - pipe["bottom"]
+            )
+
+            if bird_rect.colliderect(top_rect) or bird_rect.colliderect(bottom_rect):
+                rodando = False
+
+        if bird_y < 0 or bird_y + 40 > ALTURA - 50:
+            rodando = False
+
+        TELA.fill(AZUL)
+
+        for pipe in pipes:
+            pygame.draw.rect(
+                TELA,
+                VERDE,
+                (pipe["x"], 0, pipe_width, pipe["top"])
+            )
+
+            pygame.draw.rect(
+                TELA,
+                VERDE,
+                (
+                    pipe["x"],
+                    pipe["bottom"],
+                    pipe_width,
+                    ALTURA - pipe["bottom"]
+                )
+            )
+
+        pygame.draw.rect(
+            TELA,
+            MARROM,
+            (0, ALTURA - 50, LARGURA, 50)
+        )
+
+        pygame.draw.circle(
+            TELA,
+            AMARELO,
+            (bird_x + 20, int(bird_y) + 20),
+            20
+        )
+
+        texto = fonte.render(f"Pontos: {score}", True, BRANCO)
+        TELA.blit(texto, (10, 10))
+
+        pygame.display.update()
+
+    if not executando:
+        break
+
+    # TELA GAME OVER
+    esperando = True
+
+    while esperando:
+        TELA.fill(AZUL)
+
+        texto1 = fonte.render("GAME OVER", True, BRANCO)
+        texto2 = fonte.render(f"Pontos: {score}", True, BRANCO)
+        texto3 = fonte.render("ESPACO = Reiniciar", True, BRANCO)
+
+        TELA.blit(texto1, (150, 280))
+        TELA.blit(texto2, (170, 330))
+        TELA.blit(texto3, (90, 380))
+
+        pygame.display.update()
+
+        for evento in pygame.event.get():
+
+            if evento.type == pygame.QUIT:
+                executando = False
+                esperando = False
+
+            elif evento.type == pygame.KEYDOWN:
+                if evento.key == pygame.K_SPACE:
+                    esperando = False  # volta para o início e reinicia o jogo
+
+pygame.quit()
